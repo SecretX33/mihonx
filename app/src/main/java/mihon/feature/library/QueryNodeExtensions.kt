@@ -38,11 +38,20 @@ private fun GeneralQueryNode.matches(item: LibraryItem): Boolean {
         if (field.fieldOnly) return@any false
 
         when (field) {
-            MangaField.TITLE -> manga.title.contains(value, ignoreCase = true)
-            MangaField.AUTHOR -> manga.author?.contains(value, ignoreCase = true) ?: false
-            MangaField.ARTIST -> manga.artist?.contains(value, ignoreCase = true) ?: false
-            MangaField.DESCRIPTION -> manga.description?.contains(value, ignoreCase = true) ?: false
-            MangaField.GENRE -> manga.genre?.any { it.contains(value, ignoreCase = true) } ?: false
+            MangaField.TITLE -> listOfNotNull(manga.title, manga.customTitle).any {
+                it.contains(value, ignoreCase = true)
+            }
+            MangaField.AUTHOR -> listOfNotNull(manga.author, manga.customAuthor).any {
+                it.contains(value, ignoreCase = true)
+            }
+            MangaField.ARTIST -> listOfNotNull(manga.artist, manga.customArtist).any {
+                it.contains(value, ignoreCase = true)
+            }
+            MangaField.DESCRIPTION -> listOfNotNull(manga.description, manga.customDescription).any {
+                it.contains(value, ignoreCase = true)
+            }
+            MangaField.GENRE -> (manga.genre.orEmpty() + manga.customGenre.orEmpty())
+                .any { it.contains(value, ignoreCase = true) }
             MangaField.SOURCE -> {
                 item.sourceName.contains(value, ignoreCase = true) ||
                     (value.equals("local", ignoreCase = true) && manga.source == LocalSource.ID)
@@ -61,10 +70,11 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
 
     val match = when (field) {
         MangaField.GENRE -> {
+            val allGenres = manga.genre.orEmpty() + manga.customGenre.orEmpty()
             if (value.isEmpty()) {
-                manga.genre.isNullOrEmpty()
+                allGenres.isEmpty()
             } else {
-                manga.genre?.any { it.contains(value, ignoreCase = true) } ?: false
+                allGenres.any { it.contains(value, ignoreCase = true) }
             }
         }
 
@@ -82,22 +92,22 @@ private fun FieldQueryNode.matches(item: LibraryItem): Boolean {
         }
 
         else -> {
-            val text = when (field) {
-                MangaField.TITLE -> manga.title
-                MangaField.AUTHOR -> manga.author
-                MangaField.ARTIST -> manga.artist
-                MangaField.DESCRIPTION -> manga.description
-                MangaField.NOTES -> manga.notes
-                MangaField.LANGUAGE -> item.sourceLanguage
+            val textFields = when (field) {
+                MangaField.TITLE -> listOfNotNull(manga.title, manga.customTitle)
+                MangaField.AUTHOR -> listOfNotNull(manga.author, manga.customAuthor)
+                MangaField.ARTIST -> listOfNotNull(manga.artist, manga.customArtist)
+                MangaField.DESCRIPTION -> listOfNotNull(manga.description, manga.customDescription)
+                MangaField.NOTES -> listOfNotNull(manga.notes)
+                MangaField.LANGUAGE -> listOfNotNull(item.sourceLanguage)
 
                 // unreachable; added here to make `when` exhaustive
                 MangaField.GENRE, MangaField.SOURCE, MangaField.SOURCE_ID -> error("How did we get here?")
             }
 
             if (value.isEmpty()) {
-                text.isNullOrEmpty()
+                textFields.isEmpty() || textFields.any { it.isEmpty() }
             } else {
-                text?.contains(value, ignoreCase = true) ?: false
+                textFields.any { it.contains(value, ignoreCase = true) }
             }
         }
     }
