@@ -144,6 +144,7 @@ AND M.id != :id
 -- A blank title would match every title
 AND (
     (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
+    OR (trim(:remoteTitle) != '' AND lower(M.custom_title) LIKE '%' || lower(:remoteTitle) || '%')
     OR M.id IN (SELECT manga_id FROM track_dupes)
 );
 

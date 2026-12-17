@@ -102,9 +102,11 @@ class UpdatesRepositoryImpl(
         dateFetch: Instant,
         excludedScanlator: String?,
         scanlatorFillerPages: JsonObject,
+        mangaCustomTitle: String?,
     ): UpdatesWithRelations = UpdatesWithRelations(
         mangaId = mangaId,
         mangaTitle = mangaTitle,
+        mangaCustomTitle = mangaCustomTitle,
         chapterId = chapterId,
         chapterName = chapterName,
         scanlator = scanlator,

@@ -43,9 +43,9 @@ object LibraryExporter {
         val rows = buildList(favorites.size) {
             favorites.forEach { manga ->
                 buildList(columnSize) {
-                    if (options.includeTitle) add(manga.title)
-                    if (options.includeAuthor) add(manga.author)
-                    if (options.includeArtist) add(manga.artist)
+                    if (options.includeTitle) add(manga.effectiveTitle)
+                    if (options.includeAuthor) add(manga.effectiveAuthor)
+                    if (options.includeArtist) add(manga.effectiveArtist)
                 }
                     .let(::add)
             }

@@ -225,7 +225,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                     else -> true
                 }
             }
-            .sortedBy { it.manga.title }
+            .sortedBy { it.manga.effectiveTitle }
 
         notifier.showQueueSizeWarningNotificationIfNeeded(mangaToUpdate)
 
@@ -411,7 +411,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                             val source = sourceManager.getOrStub(srcId)
                             out.write("  # $source\n")
                             mangas.forEach { manga ->
-                                out.write("    - ${manga.title}\n")
+                                out.write("    - ${manga.effectiveTitle}\n")
                             }
                         }
                     }

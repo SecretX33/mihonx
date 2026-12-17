@@ -7,6 +7,7 @@ import kotlin.time.Instant
 data class UpdatesWithRelations(
     val mangaId: Long,
     val mangaTitle: String,
+    val mangaCustomTitle: String?,
     val chapterId: Long,
     val chapterName: String,
     val scanlator: String?,
@@ -18,4 +19,6 @@ data class UpdatesWithRelations(
     val dateFetch: Instant,
     val coverData: MangaCover,
     val scanlatorFillerPages: Map<String, ScanlatorFillerPages>,
-)
+) {
+    val effectiveMangaTitle: String get() = mangaCustomTitle ?: mangaTitle
+}

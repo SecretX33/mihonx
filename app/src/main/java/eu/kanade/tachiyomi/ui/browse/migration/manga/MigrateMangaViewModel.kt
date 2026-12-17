@@ -62,7 +62,7 @@ class MigrateMangaViewModel(
             emit(listOf())
         }
         .map { manga ->
-            manga.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            manga.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.effectiveTitle })
         }
 
     val state: StateFlow<State> = combine(
