@@ -57,7 +57,7 @@ class MigrateSearchViewModel(
             updateState {
                 it.copy(
                     from = manga,
-                    searchQuery = manga.title,
+                    searchQuery = manga.effectiveTitle,
                 )
             }
             search()

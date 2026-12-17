@@ -92,7 +92,7 @@ class AddTracks(
                     logcat(
                         LogPriority.WARN,
                         e,
-                    ) { "Could not match manga: ${manga.title} with service $service" }
+                    ) { "Could not match manga: ${manga.effectiveTitle} with service $service" }
                 }
             }
     }
