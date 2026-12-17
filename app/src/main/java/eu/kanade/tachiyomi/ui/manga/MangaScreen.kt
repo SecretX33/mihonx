@@ -378,7 +378,7 @@ class MangaScreen(
             navigator.push(
                 WebViewScreen(
                     url = url,
-                    initialTitle = manga_?.title,
+                    initialTitle = manga_?.effectiveTitle,
                     sourceId = source_?.id,
                 ),
             )

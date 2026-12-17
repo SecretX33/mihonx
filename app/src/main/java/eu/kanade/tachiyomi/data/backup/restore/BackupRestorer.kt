@@ -205,7 +205,7 @@ class BackupRestorer(
                         } catch (e: Exception) {
                             ensureActive()
                             val sourceName = sourceMapping[it.source] ?: it.source.toString()
-                            errors.add(Date() to "${it.title} [$sourceName]: ${e.message}")
+                            errors.add(Date() to "${it.customTitle.ifBlank { it.title }} [$sourceName]: ${e.message}")
                         }
 
                         restoreProgress.incrementAndFetch()

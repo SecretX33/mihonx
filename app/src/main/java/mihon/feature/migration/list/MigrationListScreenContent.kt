@@ -219,7 +219,7 @@ fun MigrationListItem(
                 modifier = Modifier
                     .padding(8.dp)
                     .align(Alignment.BottomStart),
-                text = manga.title,
+                text = manga.effectiveTitle,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
                 style = MaterialTheme.typography.labelMedium,
