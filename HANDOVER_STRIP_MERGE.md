@@ -19,8 +19,8 @@ What the investigation found:
 
 ## Decisions agreed with the owner
 
-1. **What a strip is:** an image at most **15%** as tall as the page it joins, compared at the height it's drawn at once
-   scaled to that page's width, and about as wide (within **2%**). The owner was explicit that it's 15%, not more: a
+1. **What a strip is:** an image at most **25%** as tall as the page it joins, compared at the height it's drawn at once
+   scaled to that page's width, and about as wide (within **2%**). The owner first set 15% and later raised it to 25%; a
    taller piece isn't this problem.
 2. **Where a strip goes:** a setting with six choices:
    - Off (the global default)
@@ -117,7 +117,7 @@ Details:
 - A page next to a strip appears only once its neighbours have loaded.
 - A page that's already on screen re-renders once when a neighbour's merge resolves. For example, if you land on a
   strip, it disappears and the viewer moves to the host.
-- Thresholds (15%, 2%, deviation 6, scores 20 and 10) should be checked against a real source. The owner hasn't named
+- Thresholds (25%, 2%, deviation 6, scores 20 and 10) should be checked against a real source. The owner hasn't named
   one yet.
 - Image formats `BitmapFactory` can't read, such as AVIF or JXL on older Android versions, report no size, so they
   are never merged.

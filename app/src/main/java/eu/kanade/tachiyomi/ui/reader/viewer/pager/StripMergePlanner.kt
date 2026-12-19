@@ -134,7 +134,7 @@ class StripMergePlanner(
     }
 
     companion object {
-        const val MAX_STRIP_HEIGHT_RATIO = 0.15
+        const val MAX_STRIP_HEIGHT_RATIO = 0.25
         const val MAX_WIDTH_DIFFERENCE_RATIO = 0.02
 
         /** How many brightness samples are taken across an edge. */

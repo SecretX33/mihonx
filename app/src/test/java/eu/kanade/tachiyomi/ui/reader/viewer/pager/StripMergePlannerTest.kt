@@ -53,7 +53,7 @@ class StripMergePlannerTest {
 
     @Test
     fun `leaves pages taller than the limit or of another width alone`() = runTest {
-        val tall = Pages(listOf(page, PageSize(1000, 300), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
+        val tall = Pages(listOf(page, PageSize(1000, 400), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
         tall.plan(1) shouldBe StripMergePlan.Standalone
         tall.plan(0) shouldBe StripMergePlan.Standalone
 
@@ -63,8 +63,8 @@ class StripMergePlannerTest {
 
     @Test
     fun `compares a strip at the width it's drawn at`() = runTest {
-        // 1% narrower, so drawn about 228 high on the 1500 high page, over its 15% of 225
-        val planner = Pages(listOf(page, PageSize(990, 226), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
+        // 1% narrower, so drawn about 376 high on the 1500 high page, over its 25% of 375
+        val planner = Pages(listOf(page, PageSize(990, 372), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
 
         planner.plan(1) shouldBe StripMergePlan.Standalone
     }
