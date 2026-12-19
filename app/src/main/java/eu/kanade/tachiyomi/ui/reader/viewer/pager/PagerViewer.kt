@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.setting.StripMergeMode
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import kotlinx.coroutines.MainScope
@@ -46,6 +47,13 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * Configuration used by the pager, like allow taps, scale mode on images, page transitions...
      */
     val config = PagerConfig(this, scope, readerPreferences)
+
+    /**
+     * Joins thin strips onto the page they belong to, or null if this series doesn't.
+     */
+    val stripMerger = StripMergeMode.fromPreference(activity.viewModel.getMangaStripMergeMode())
+        .takeIf { it != StripMergeMode.OFF && it != StripMergeMode.DEFAULT }
+        ?.let(::PagerStripMerger)
 
     /**
      * Adapter of the pager.
@@ -149,6 +157,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     override fun destroy() {
         super.destroy()
         scope.cancel()
+        stripMerger?.destroy()
     }
 
     /**
@@ -226,7 +235,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     private fun onReaderPageSelected(page: ReaderPage, allowPreload: Boolean, forward: Boolean) {
         val pages = page.chapter.navigablePages ?: return
         logcat { "onReaderPageSelected: ${page.number}/${pages.size}" }
-        activity.onPageSelected(page)
+        // A page showing the chapter's last page as a strip completes the chapter
+        val lastStrip = adapter.stripsOf(page).firstOrNull { page.chapter.isLastNavigablePage(it) }
+        activity.onPageSelected(lastStrip ?: page)
 
         // Notify holder of page change
         getPageHolder(page)?.onPageSelected(forward)
@@ -282,6 +293,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         val forceTransition = config.alwaysShowChapterTransition ||
             adapter.items.getOrNull(pager.currentItem) is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
+        stripMerger?.prune(setOfNotNull(chapters.prevChapter, chapters.currChapter, chapters.nextChapter))
 
         // Layout the pager once a chapter is being set
         if (pager.isGone) {
@@ -300,7 +312,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * Tells this viewer to move to the given [page].
      */
     override fun moveToPage(page: ReaderPage) {
-        val position = adapter.items.indexOf(page)
+        // A strip is shown as part of another page
+        val position = adapter.items.indexOf(adapter.hostOf(page) ?: page)
         if (position != -1) {
             val currentPosition = pager.currentItem
             pager.setCurrentItem(position, true)
@@ -447,6 +460,31 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         activity.runOnUiThread {
             // Need to insert on UI thread else images will go blank
             adapter.onPageSplit(currentPage, newPage)
+        }
+    }
+
+    /**
+     * Called by the holder of [host] once it shows [strips] as part of it.
+     */
+    fun onStripsMerged(host: ReaderPage, strips: List<ReaderPage>) {
+        activity.runOnUiThread {
+            val currentItem = adapter.items.getOrNull(pager.currentItem)
+            // Removing the page being shown would otherwise select the one after it on the way to the host
+            pager.removeOnPageChangeListener(pagerListener)
+            if (adapter.onStripsMerged(host, strips)) {
+                val position = adapter.items.indexOf(if (currentItem in strips) host else currentItem)
+                if (position != -1 && position != pager.currentItem) {
+                    pager.setCurrentItem(position, false)
+                }
+            }
+            pager.addOnPageChangeListener(pagerListener)
+
+            if (currentPage === host) {
+                // The host was selected before its strips were known, so the chapter's last page may only show now
+                strips.firstOrNull { host.chapter.isLastNavigablePage(it) }?.let(activity::onPageSelected)
+            } else {
+                onPageChange(pager.currentItem)
+            }
         }
     }
 

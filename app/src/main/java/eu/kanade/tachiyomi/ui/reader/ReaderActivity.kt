@@ -256,6 +256,7 @@ class ReaderActivity : BaseActivity() {
                 readerState = viewModel.state,
                 onChangeReadingMode = viewModel::setMangaReadingMode,
                 onChangeOrientation = viewModel::setMangaOrientationType,
+                onChangeStripMergeMode = viewModel::setMangaStripMergeMode,
                 preferences = readerPreferences,
             )
         }

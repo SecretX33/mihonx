@@ -72,6 +72,11 @@ class ReaderPreferences(
         ReaderOrientation.FREE.flagValue,
     )
 
+    val defaultStripMergeMode: Preference<Int> = preferenceStore.getInt(
+        "pref_default_strip_merge_mode",
+        StripMergeMode.OFF.flagValue,
+    )
+
     val webtoonDoubleTapZoomEnabled: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_enable_double_tap_zoom_webtoon",
         true,

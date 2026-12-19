@@ -149,7 +149,26 @@ class PagerPageHolder(
         val streamFn = page.stream ?: return
 
         try {
-            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+            var buffer: BufferedSource = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+
+            // Strips are joined before anything else looks at the page, so splitting wide pages never sees a strip
+            // on its own and borders are cropped from the joined page, when it's shown
+            val stripMerger = viewer.stripMerger
+            if (stripMerger != null) {
+                when (val plan = stripMerger.plan(page)) {
+                    PagerStripMerger.ResolvedPlan.Standalone -> {}
+                    is PagerStripMerger.ResolvedPlan.Absorbed -> {
+                        viewer.onStripsMerged(plan.host, listOf(page))
+                        return
+                    }
+                    is PagerStripMerger.ResolvedPlan.Host -> {
+                        val source = buffer
+                        buffer = withContext(Dispatchers.Default) { stripMerger.stack(source, plan.above, plan.below) }
+                        viewer.onStripsMerged(page, plan.strips)
+                    }
+                }
+            }
+
             // Splitting, merging and sampling the background decode the image, which is CPU work
             val (source, isAnimated, background) = withContext(Dispatchers.Default) {
                 val source = process(item, buffer)
