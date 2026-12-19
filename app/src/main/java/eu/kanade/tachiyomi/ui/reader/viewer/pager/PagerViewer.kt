@@ -470,16 +470,20 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
             val currentItem = adapter.items.getOrNull(pager.currentItem)
             // Removing the page being shown would otherwise select the one after it on the way to the host
             pager.removeOnPageChangeListener(pagerListener)
-            if (!adapter.onStripsMerged(host, strips)) {
-                pager.addOnPageChangeListener(pagerListener)
-                return@runOnUiThread
-            }
-            val position = adapter.items.indexOf(if (currentItem in strips) host else currentItem)
-            if (position != -1 && position != pager.currentItem) {
-                pager.setCurrentItem(position, false)
+            if (adapter.onStripsMerged(host, strips)) {
+                val position = adapter.items.indexOf(if (currentItem in strips) host else currentItem)
+                if (position != -1 && position != pager.currentItem) {
+                    pager.setCurrentItem(position, false)
+                }
             }
             pager.addOnPageChangeListener(pagerListener)
-            onPageChange(pager.currentItem)
+
+            if (currentPage === host) {
+                // The host was selected before its strips were known, so the chapter's last page may only show now
+                strips.firstOrNull { host.chapter.isLastNavigablePage(it) }?.let(activity::onPageSelected)
+            } else {
+                onPageChange(pager.currentItem)
+            }
         }
     }
 
