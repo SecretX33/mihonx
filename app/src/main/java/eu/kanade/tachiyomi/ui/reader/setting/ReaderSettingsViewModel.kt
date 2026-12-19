@@ -13,6 +13,7 @@ class ReaderSettingsViewModel(
     readerState: StateFlow<ReaderViewModel.State>,
     val onChangeReadingMode: (ReadingMode) -> Unit,
     val onChangeOrientation: (ReaderOrientation) -> Unit,
+    val onChangeStripMergeMode: (StripMergeMode) -> Unit,
     val preferences: ReaderPreferences,
 ) : ViewModel() {
 

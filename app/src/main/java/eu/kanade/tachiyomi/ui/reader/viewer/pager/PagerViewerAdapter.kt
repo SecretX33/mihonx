@@ -28,6 +28,12 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
      */
     private var preprocessed: List<InsertPage> = emptyList()
 
+    /**
+     * Thin strips shown as part of another page, by the page they're shown in. Kept out of the items, also when
+     * the chapters are set again.
+     */
+    private var strips: Map<ReaderPage, ReaderPage> = emptyMap()
+
     var nextTransition: ChapterTransition.Next? = null
         private set
 
@@ -51,8 +57,12 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
         val prevHasMissingChapters = calculateChapterGap(chapters.currChapter, chapters.prevChapter) > 0
         val nextHasMissingChapters = calculateChapterGap(chapters.nextChapter, chapters.currChapter) > 0
 
+        // Strips of chapters that aren't loaded anymore can't show again
+        val loadedChapters = setOfNotNull(chapters.prevChapter, chapters.currChapter, chapters.nextChapter)
+        strips = strips.filterKeys { it.chapter in loadedChapters }
+
         // Add previous chapter pages and transition
-        chapters.prevChapter?.navigablePages?.let(newItems::addAll)
+        chapters.prevChapter?.navigablePages?.filterNot(strips::containsKey)?.let(newItems::addAll)
 
         // Skip transition page if the chapter is loaded & current page is not a transition page
         if (prevHasMissingChapters || forceTransition || chapters.prevChapter?.state !is ReaderChapter.State.Loaded) {
@@ -64,7 +74,7 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
         // Add current chapter.
         val currPages = chapters.currChapter.navigablePages
         if (currPages != null) {
-            val pages = currPages.toMutableList()
+            val pages = currPages.filterNot(strips::containsKey).toMutableList()
 
             val lastPage = pages.last()
 
@@ -97,7 +107,7 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
                 }
             }
 
-        chapters.nextChapter?.navigablePages?.let(newItems::addAll)
+        chapters.nextChapter?.navigablePages?.filterNot(strips::containsKey)?.let(newItems::addAll)
 
         val currentItem = items.getOrNull(viewer.pager.currentItem)
 
@@ -194,6 +204,26 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
         items.add(placeAtIndex, newPage)
 
         notifyDataSetChanged()
+    }
+
+    /**
+     * The page [strip] is shown as part of, or null if it's shown on its own.
+     */
+    fun hostOf(strip: ReaderPage): ReaderPage? = strips[strip]
+
+    /**
+     * The strips shown as part of [host].
+     */
+    fun stripsOf(host: ReaderPage): List<ReaderPage> = strips.filterValues { it === host }.keys.toList()
+
+    /**
+     * Takes [merged] out of the items, as they're shown as part of [host]. Returns whether the items changed.
+     */
+    fun onStripsMerged(host: ReaderPage, merged: List<ReaderPage>): Boolean {
+        strips = strips + merged.associateWith { host }
+        if (!items.removeAll(merged.toSet())) return false
+        notifyDataSetChanged()
+        return true
     }
 
     fun cleanupPageSplit() {

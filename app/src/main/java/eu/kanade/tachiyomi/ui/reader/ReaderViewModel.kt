@@ -22,6 +22,7 @@ import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.domain.manga.model.stripMergeMode
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
@@ -47,6 +48,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.setting.StripMergeMode
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.util.chapter.filterDownloaded
 import eu.kanade.tachiyomi.util.chapter.removeDuplicates
@@ -901,6 +903,42 @@ class ReaderViewModel(
 
                 mutableState.update { it.copy(manga = updatedManga) }
                 eventChannel.send(Event.SetOrientation(getMangaOrientation()))
+                eventChannel.send(Event.ReloadViewerChapters)
+            }
+        }
+    }
+
+    /**
+     * Returns where the paged reader joins thin strips for this manga, or the default.
+     */
+    fun getMangaStripMergeMode(resolveDefault: Boolean = true): Int {
+        val default = readerPreferences.defaultStripMergeMode.get()
+        val mode = StripMergeMode.fromPreference(manga?.stripMergeMode?.toInt())
+        return when {
+            resolveDefault && mode == StripMergeMode.DEFAULT -> default
+            else -> mode.flagValue
+        }
+    }
+
+    private var stripMergeModeJob: Job? = null
+
+    /**
+     * Updates where the paged reader joins thin strips for the open manga.
+     */
+    fun setMangaStripMergeMode(mode: StripMergeMode) {
+        val manga = manga ?: return
+        // Only the latest pick matters, and letting an older one finish last would restore its choice
+        stripMergeModeJob?.cancel()
+        stripMergeModeJob = viewModelScope.launch(Dispatchers.IO) {
+            setMangaViewerFlags.awaitSetStripMergeMode(manga.id, mode.flagValue.toLong())
+            val updatedManga = getManga.await(manga.id)
+            val currChapters = state.value.viewerChapters
+            if (currChapters != null) {
+                // Save current page
+                val currChapter = currChapters.currChapter
+                currChapter.requestedPage = currChapter.chapter.lastPageRead
+
+                mutableState.update { it.copy(manga = updatedManga) }
                 eventChannel.send(Event.ReloadViewerChapters)
             }
         }

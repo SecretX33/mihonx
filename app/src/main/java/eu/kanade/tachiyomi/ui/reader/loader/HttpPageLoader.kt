@@ -103,6 +103,11 @@ internal class HttpPageLoader(
         scope.launch { internalLoadPage(page, force = true) }.trackAsDownloadJob(pageIndex)
     }
 
+    override fun preloadPage(page: ReaderPage) {
+        if (isRecycled || page.status != Page.State.Queue) return
+        launchLoadOnce(page)
+    }
+
     override fun recycle() {
         super.recycle()
         scope.cancel()

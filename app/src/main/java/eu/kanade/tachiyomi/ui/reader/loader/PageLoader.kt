@@ -36,6 +36,12 @@ abstract class PageLoader {
     open fun retryPage(page: ReaderPage) {}
 
     /**
+     * Starts loading [page] if nothing is loading it yet, without changing which pages load first. Used to load a
+     * page next to the one being read, so it doesn't move the loading around that page. A failed page isn't retried.
+     */
+    open fun preloadPage(page: ReaderPage) {}
+
+    /**
      * Recycles this loader. Implementations must override this method to clean up any active
      * resources.
      */

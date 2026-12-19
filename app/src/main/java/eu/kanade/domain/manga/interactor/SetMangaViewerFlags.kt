@@ -3,6 +3,7 @@ package eu.kanade.domain.manga.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.setting.StripMergeMode
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.repository.MangaRepository
 
@@ -25,6 +26,15 @@ class SetMangaViewerFlags(
         mangaRepository.update(
             MangaUpdate(id) {
                 viewerFlags = manga.viewerFlags.setFlag(flag, ReaderOrientation.MASK.toLong())
+            },
+        )
+    }
+
+    suspend fun awaitSetStripMergeMode(id: Long, flag: Long) {
+        val manga = mangaRepository.getMangaById(id)
+        mangaRepository.update(
+            MangaUpdate(id) {
+                viewerFlags = manga.viewerFlags.setFlag(flag, StripMergeMode.MASK.toLong())
             },
         )
     }

@@ -11,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.domain.manga.model.stripMergeMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.setting.StripMergeMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
@@ -54,6 +56,19 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
     }
 
     val viewer by viewModel.viewerFlow.collectAsState()
+    if (viewer !is WebtoonViewer) {
+        val stripMergeMode = remember(manga) { StripMergeMode.fromPreference(manga?.stripMergeMode?.toInt()) }
+        SettingsChipRow(MR.strings.pref_strip_merge) {
+            StripMergeMode.entries.map {
+                FilterChip(
+                    selected = it == stripMergeMode,
+                    onClick = { viewModel.onChangeStripMergeMode(it) },
+                    label = { Text(stringResource(it.stringRes)) },
+                )
+            }
+        }
+    }
+
     if (viewer is WebtoonViewer) {
         WebtoonViewerSettings(viewModel)
     } else {
