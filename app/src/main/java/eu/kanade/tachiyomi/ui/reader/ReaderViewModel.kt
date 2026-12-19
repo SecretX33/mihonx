@@ -21,8 +21,8 @@ import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.readerOrientation
-import eu.kanade.domain.manga.model.stripMergeMode
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.domain.manga.model.stripMergeMode
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences

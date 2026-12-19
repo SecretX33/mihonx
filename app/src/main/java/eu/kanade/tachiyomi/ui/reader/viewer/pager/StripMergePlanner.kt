@@ -112,7 +112,8 @@ class StripMergePlanner(
             for ((placement, upper, lower) in candidates) {
                 if (upper == null || lower == null) continue
                 val score = joinScore(upper, lower) ?: continue
-                val isFarEdge = placement == StripPlacement.BOTTOM_OF_NEXT || placement == StripPlacement.TOP_OF_PREVIOUS
+                val isFarEdge =
+                    placement == StripPlacement.BOTTOM_OF_NEXT || placement == StripPlacement.TOP_OF_PREVIOUS
                 if (score <= if (isFarEdge) FAR_EDGE_MAX_DIFFERENCE else NEAR_EDGE_MAX_DIFFERENCE) return placement
             }
         }

@@ -129,7 +129,7 @@ Details:
   `./gradlew :app:testDebugUnitTest --tests '*StripMergePlannerTest*'`.
 - The cloud session that wrote this had to install the Android SDK and remove `toolchainVendor=JETBRAINS` from
   `gradle/gradle-daemon-jvm.properties` locally. That edit isn't committed. A normal local setup shouldn't need it.
-- The first full compile and test run was still going when this file was written. Check the last commit on the branch,
-  or run the tests and `./gradlew spotlessCheck` before relying on them.
+- Verified in that session: the app compiles, `./gradlew spotlessCheck` passes, and all 136 app unit tests pass,
+  including the 14 strip merge tests.
 - Nothing has been tried on a device yet. Next step: open a series from a source that cuts pages, set "Merge thin
   strips" to Auto, and check where the strips land.

@@ -21,8 +21,14 @@ class StripMergePlannerTest {
         fun planner(mode: StripMergeMode) = StripMergePlanner(
             mode = mode,
             pageCount = sizes.size,
-            size = { sizesRead += it; sizes[it] },
-            edges = { edgesRead += it; edges.getOrNull(it) },
+            size = {
+                sizesRead += it
+                sizes[it]
+            },
+            edges = {
+                edgesRead += it
+                edges.getOrNull(it)
+            },
         )
     }
 
