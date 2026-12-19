@@ -9,6 +9,7 @@ import androidx.core.graphics.applyCanvas
 import androidx.core.graphics.createBitmap
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.setting.StripMergeMode
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import logcat.LogPriority
 import okio.Buffer
@@ -94,6 +96,18 @@ class PagerStripMerger(private val mode: StripMergeMode) {
         return output
     }
 
+    /**
+     * Forgets the pages of chapters other than [loadedChapters], which would otherwise stay in memory with their
+     * chapter until the viewer is destroyed.
+     */
+    fun prune(loadedChapters: Set<ReaderChapter>) {
+        listOf(sizes, edges).forEach { cache ->
+            cache.entries.removeIf { (page, result) ->
+                (page.chapter !in loadedChapters).also { if (it) result.cancel() }
+            }
+        }
+    }
+
     fun destroy() {
         scope.cancel()
         sizes.clear()
@@ -165,12 +179,17 @@ class PagerStripMerger(private val mode: StripMergeMode) {
      * or null if it failed or its chapter was unloaded.
      */
     private suspend fun awaitStream(page: ReaderPage): (() -> InputStream)? {
-        val state = page.statusFlow.first { state ->
-            val loader = page.chapter.pageLoader
-            if (state == Page.State.Queue) loader?.preloadPage(page)
-            loader == null || state == Page.State.Ready || state is Page.State.Error
-        }
-        return if (state == Page.State.Ready) page.stream else null
+        val chapter = page.chapter
+        // Unloading a chapter leaves its pages' status as it was, so only the chapter's state tells it's gone
+        val state = combine(page.statusFlow, chapter.stateFlow) { state, chapterState -> state to chapterState }
+            .first { (state, chapterState) ->
+                val loader = chapter.pageLoader
+                if (chapterState !is ReaderChapter.State.Loaded || loader == null) return@first true
+                if (state == Page.State.Queue) loader.preloadPage(page)
+                state == Page.State.Ready || state is Page.State.Error
+            }
+            .first
+        return if (state == Page.State.Ready && chapter.state is ReaderChapter.State.Loaded) page.stream else null
     }
 
     sealed interface ResolvedPlan {

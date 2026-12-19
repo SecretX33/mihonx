@@ -293,6 +293,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         val forceTransition = config.alwaysShowChapterTransition ||
             adapter.items.getOrNull(pager.currentItem) is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
+        stripMerger?.prune(setOfNotNull(chapters.prevChapter, chapters.currChapter, chapters.nextChapter))
 
         // Layout the pager once a chapter is being set
         if (pager.isGone) {
