@@ -1155,4 +1155,10 @@
     <string name="source_filter_defaults_unavailable_message">Saved defaults could not be restored. Save new defaults or clear them.</string>
     <string name="source_filter_defaults_saved">Default filters saved</string>
     <string name="source_filter_defaults_cleared">Default filters cleared</string>
+    <string name="pref_strip_merge">Merge thin strips</string>
+    <string name="strip_merge_bottom_of_previous">Bottom of previous page</string>
+    <string name="strip_merge_top_of_next">Top of next page</string>
+    <string name="strip_merge_bottom_of_next">Bottom of next page</string>
+    <string name="strip_merge_top_of_previous">Top of previous page</string>
+    <string name="strip_merge_auto">Auto (edge detection)</string>
 </resources>

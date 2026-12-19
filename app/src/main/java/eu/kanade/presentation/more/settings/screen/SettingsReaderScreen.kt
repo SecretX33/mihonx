@@ -10,6 +10,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.setting.StripMergeMode
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
@@ -232,6 +233,12 @@ object SettingsReaderScreen : SearchableSettings {
                         .mapIndexed { index, it -> index + 1 to stringResource(it) }
                         .toMap(),
                     title = stringResource(MR.strings.pref_zoom_start),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.defaultStripMergeMode,
+                    entries = StripMergeMode.entries.drop(1)
+                        .associate { it.flagValue to stringResource(it.stringRes) },
+                    title = stringResource(MR.strings.pref_strip_merge),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.cropBorders,
