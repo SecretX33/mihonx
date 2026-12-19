@@ -8,10 +8,20 @@ import kotlin.math.sqrt
  * Where a thin strip is joined, relative to the pages around it in reading order.
  */
 enum class StripPlacement(val joinsPrevious: Boolean) {
+    TOP_OF_PREVIOUS(true),
     BOTTOM_OF_PREVIOUS(true),
     TOP_OF_NEXT(false),
     BOTTOM_OF_NEXT(false),
-    TOP_OF_PREVIOUS(true),
+    ;
+
+    /** The join on the other neighbour that keeps the strip in the same order relative to the pages around it. */
+    val otherSide: StripPlacement
+        get() = when (this) {
+            TOP_OF_PREVIOUS -> BOTTOM_OF_NEXT
+            BOTTOM_OF_PREVIOUS -> TOP_OF_NEXT
+            TOP_OF_NEXT -> BOTTOM_OF_PREVIOUS
+            BOTTOM_OF_NEXT -> TOP_OF_PREVIOUS
+        }
 }
 
 class PageSize(val width: Int, val height: Int)
@@ -74,7 +84,8 @@ class StripMergePlanner(
     }
 
     /**
-     * Where the page at [index] is joined, or null if it stays a page of its own.
+     * Where the page at [index] is joined, or null if it stays a page of its own. A strip the chosen neighbour can't
+     * take, like one next to a page of another width or at the chapter's edge, joins the other neighbour instead.
      */
     suspend fun placement(index: Int): StripPlacement? {
         val previousFits = isStripOf(index, index - 1) && !isStrip(index - 1)
@@ -82,14 +93,16 @@ class StripMergePlanner(
         if (!previousFits && !nextFits) return null
 
         return when (mode) {
-            StripMergeMode.BOTTOM_OF_PREVIOUS -> StripPlacement.BOTTOM_OF_PREVIOUS.takeIf { previousFits }
-            StripMergeMode.TOP_OF_PREVIOUS -> StripPlacement.TOP_OF_PREVIOUS.takeIf { previousFits }
-            StripMergeMode.TOP_OF_NEXT -> StripPlacement.TOP_OF_NEXT.takeIf { nextFits }
-            StripMergeMode.BOTTOM_OF_NEXT -> StripPlacement.BOTTOM_OF_NEXT.takeIf { nextFits }
-            StripMergeMode.AUTO -> detectPlacement(index, previousFits, nextFits)
             StripMergeMode.DEFAULT, StripMergeMode.OFF -> null
+            StripMergeMode.AUTO -> detectPlacement(index, previousFits, nextFits)
+            StripMergeMode.TOP_OF_PREVIOUS -> StripPlacement.TOP_OF_PREVIOUS.orOtherSide(previousFits)
+            StripMergeMode.BOTTOM_OF_PREVIOUS -> StripPlacement.BOTTOM_OF_PREVIOUS.orOtherSide(previousFits)
+            StripMergeMode.TOP_OF_NEXT -> StripPlacement.TOP_OF_NEXT.orOtherSide(nextFits)
+            StripMergeMode.BOTTOM_OF_NEXT -> StripPlacement.BOTTOM_OF_NEXT.orOtherSide(nextFits)
         }
     }
+
+    private fun StripPlacement.orOtherSide(fits: Boolean) = if (fits) this else otherSide
 
     /**
      * Picks the first join, in order of how often sites cut pages that way, whose edges continue each other. The
@@ -134,7 +147,7 @@ class StripMergePlanner(
     }
 
     companion object {
-        const val MAX_STRIP_HEIGHT_RATIO = 0.25
+        const val MAX_STRIP_HEIGHT_RATIO = 0.40
         const val MAX_WIDTH_DIFFERENCE_RATIO = 0.02
 
         /** How many brightness samples are taken across an edge. */

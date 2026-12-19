@@ -53,7 +53,7 @@ class StripMergePlannerTest {
 
     @Test
     fun `leaves pages taller than the limit or of another width alone`() = runTest {
-        val tall = Pages(listOf(page, PageSize(1000, 400), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
+        val tall = Pages(listOf(page, PageSize(1000, 650), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
         tall.plan(1) shouldBe StripMergePlan.Standalone
         tall.plan(0) shouldBe StripMergePlan.Standalone
 
@@ -63,18 +63,38 @@ class StripMergePlannerTest {
 
     @Test
     fun `compares a strip at the width it's drawn at`() = runTest {
-        // 1% narrower, so drawn about 376 high on the 1500 high page, over its 25% of 375
-        val planner = Pages(listOf(page, PageSize(990, 372), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
+        // 1% narrower, so drawn about 603 high on the 1500 high page, over its 40% of 600
+        val planner = Pages(listOf(page, PageSize(990, 597), page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
 
         planner.plan(1) shouldBe StripMergePlan.Standalone
     }
 
     @Test
-    fun `leaves a strip alone when the chosen side has no page`() = runTest {
-        val planner = Pages(listOf(strip, page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
+    fun `joins the other neighbour when the chosen side has no page`() = runTest {
+        val first = Pages(listOf(strip, page)).planner(StripMergeMode.BOTTOM_OF_PREVIOUS)
+        first.plan(0) shouldBe StripMergePlan.Absorbed(host = 1)
+        first.plan(1) shouldBe StripMergePlan.Host(above = listOf(0), below = emptyList())
 
-        planner.plan(0) shouldBe StripMergePlan.Standalone
-        planner.plan(1) shouldBe StripMergePlan.Standalone
+        val last = Pages(listOf(page, strip)).planner(StripMergeMode.TOP_OF_NEXT)
+        last.plan(1) shouldBe StripMergePlan.Absorbed(host = 0)
+        last.plan(0) shouldBe StripMergePlan.Host(above = emptyList(), below = listOf(1))
+
+        Pages(listOf(page, strip)).planner(StripMergeMode.BOTTOM_OF_NEXT).plan(0) shouldBe
+            StripMergePlan.Host(above = listOf(1), below = emptyList())
+    }
+
+    @Test
+    fun `joins the other neighbour when the chosen side is another width`() = runTest {
+        // A two page spread with its strip, then single pages, as some sources send them
+        val spread = PageSize(2246, 1500)
+        val single = PageSize(1123, 1500)
+        val pages = Pages(listOf(spread, PageSize(2246, 100), single, PageSize(1123, 100), single))
+        val planner = pages.planner(StripMergeMode.TOP_OF_NEXT)
+
+        planner.plan(0) shouldBe StripMergePlan.Host(above = emptyList(), below = listOf(1))
+        planner.plan(1) shouldBe StripMergePlan.Absorbed(host = 0)
+        planner.plan(2) shouldBe StripMergePlan.Standalone
+        planner.plan(4) shouldBe StripMergePlan.Host(above = listOf(3), below = emptyList())
     }
 
     @Test
